@@ -31,7 +31,8 @@
   <img id="result" alt="生成的图片">
 </div>
 <script>
-var BACKEND = "https://gttel-2606-54c1-1-9ba--62-70.run.pinggy-free.link";
+var BACKEND = "https://1vh5qvtj-8766.uks1.devtunnels.ms";
+var TUNNEL_HEADERS = {"X-Tunnel-Skip-AntiPhishing-Page": "true"};
 var BLOCK = ["child","children","kid","kids","minor","underage","under-age","loli","lolita","shota","toddler","infant","preteen","teen","teenager","schoolgirl","schoolboy","young girl","young boy","little girl","little boy","未成年","儿童","小孩","幼女","幼童","萝莉","正太","小学生","中学生","初中生","高中生","少女"];
 var btn = document.getElementById("go"), statusEl = document.getElementById("status"),
     img = document.getElementById("result"), promptEl = document.getElementById("prompt");
@@ -45,7 +46,7 @@ btn.onclick = function(){
   }
   btn.disabled = true; img.style.display = "none";
   setStatus("提交中…");
-  fetch(BACKEND + "/generate", {method:"POST", headers:{"Content-Type":"application/json"},
+  fetch(BACKEND + "/generate", {method:"POST", headers:Object.assign({"Content-Type":"application/json"}, TUNNEL_HEADERS),
     body: JSON.stringify({prompt: prompt})})
   .then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); })
   .then(function(res){
@@ -55,15 +56,20 @@ btn.onclick = function(){
   .catch(function(e){ btn.disabled = false; setStatus("出错了:" + e.message); });
 };
 function poll(job, t0){
-  fetch(BACKEND + "/job/" + job)
+  fetch(BACKEND + "/job/" + job, {headers:TUNNEL_HEADERS})
   .then(function(r){ return r.json(); })
   .then(function(d){
     var mins = Math.floor((Date.now()-t0)/60000), secs = Math.floor((Date.now()-t0)/1000)%60;
     if(d.status === "done"){
-      img.src = BACKEND + "/image/" + job + ".png";
-      img.style.display = "block";
-      setStatus("好了!");
-      btn.disabled = false;
+      fetch(BACKEND + "/image/" + job + ".png", {headers:TUNNEL_HEADERS})
+      .then(function(r){ return r.blob(); })
+      .then(function(b){
+        img.src = URL.createObjectURL(b);
+        img.style.display = "block";
+        setStatus("好了!");
+        btn.disabled = false;
+      })
+      .catch(function(){ setStatus("图好了但加载失败,再试一次"); btn.disabled = false; });
     } else if(d.status === "error"){
       setStatus("生成失败,再试一次");
       btn.disabled = false;
