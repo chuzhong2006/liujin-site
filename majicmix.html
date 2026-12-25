@@ -31,8 +31,8 @@
   <img id="result" alt="生成的图片">
 </div>
 <script>
-var BACKEND = "https://4b837dc8e4cdcf.app.lhr.life";
-var BLOCK = [];
+var BACKEND = "https://dwibj-2606-54c1-1-cd8--2d4-6c.run.pinggy-free.link";
+var BLOCK = ["child","children","kid","kids","minor","underage","under-age","loli","lolita","shota","toddler","infant","preteen","teen","teenager","schoolgirl","schoolboy","young girl","young boy","little girl","little boy","未成年","儿童","小孩","幼女","幼童","萝莉","正太","小学生","中学生","初中生","高中生","少女"];
 var btn = document.getElementById("go"), statusEl = document.getElementById("status"),
     img = document.getElementById("result"), promptEl = document.getElementById("prompt");
 function setStatus(t){ statusEl.textContent = t; }
@@ -41,7 +41,7 @@ btn.onclick = function(){
   if(!prompt){ setStatus("先写提示词"); return; }
   var low = prompt.toLowerCase();
   for(var i=0;i<BLOCK.length;i++){
-    if(low.indexOf(BLOCK[i]) !== -1){ setStatus("只生成正常穿衣的图片,这个提示词不行"); return; }
+    if(low.indexOf(BLOCK[i]) !== -1){ setStatus("涉及未成年人的提示词不行"); return; }
   }
   btn.disabled = true; img.style.display = "none";
   setStatus("提交中…");
