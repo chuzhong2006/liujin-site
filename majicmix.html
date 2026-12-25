@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Majicmix 生图 | liujin.xyz</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    background:linear-gradient(180deg,#0b1220,#101a30);color:#eef3ff;min-height:100vh;
+    display:flex;justify-content:center;padding:32px 16px}
+  .box{width:100%;max-width:560px;text-align:center}
+  h1{font-size:24px;margin-bottom:6px}
+  .sub{color:#a9b7d6;font-size:14px;margin-bottom:20px}
+  textarea{width:100%;min-height:96px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);color:#eef3ff;font-size:16px;resize:vertical}
+  button{margin-top:14px;width:100%;padding:14px;border:0;border-radius:14px;cursor:pointer;
+    background:linear-gradient(90deg,#4da3ff,#39d5e8);color:#06233f;font-size:17px;font-weight:700}
+  button:disabled{opacity:.5;cursor:wait}
+  #status{margin-top:14px;color:#a9b7d6;font-size:14px;min-height:20px}
+  #result{margin-top:16px;max-width:100%;border-radius:14px;display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Majicmix 生图</h1>
+  <p class="sub">写提示词,点生成,下面出图。CPU 生成约 14 分钟一张,别关页面。</p>
+  <textarea id="prompt" placeholder="例如:beautiful whale girl, long blue hair, white and blue dress, ocean background, anime style"></textarea>
+  <button id="go">生成</button>
+  <p id="status"></p>
+  <img id="result" alt="生成的图片">
+</div>
+<script>
+var BACKEND = "https://5bee14ebc82b4a.app.lhr.life";
+var BLOCK = ["nude","naked","nsfw","explicit","porn","erotic","topless","sexual","bikini","underwear","lingerie","sexy","裸","脱衣","色情","涩","内衣","泳装","比基尼","性感","黄图","小黄"];
+var btn = document.getElementById("go"), statusEl = document.getElementById("status"),
+    img = document.getElementById("result"), promptEl = document.getElementById("prompt");
+function setStatus(t){ statusEl.textContent = t; }
+btn.onclick = function(){
+  var prompt = promptEl.value.trim();
+  if(!prompt){ setStatus("先写提示词"); return; }
+  var low = prompt.toLowerCase();
+  for(var i=0;i<BLOCK.length;i++){
+    if(low.indexOf(BLOCK[i]) !== -1){ setStatus("只生成正常穿衣的图片,这个提示词不行"); return; }
+  }
+  btn.disabled = true; img.style.display = "none";
+  setStatus("提交中…");
+  fetch(BACKEND + "/generate", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({prompt: prompt})})
+  .then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); })
+  .then(function(res){
+    if(!res.ok){ throw new Error(res.d.error || "提交失败"); }
+    poll(res.d.job, Date.now());
+  })
+  .catch(function(e){ btn.disabled = false; setStatus("出错了:" + e.message); });
+};
+function poll(job, t0){
+  fetch(BACKEND + "/job/" + job)
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    var mins = Math.floor((Date.now()-t0)/60000), secs = Math.floor((Date.now()-t0)/1000)%60;
+    if(d.status === "done"){
+      img.src = BACKEND + "/image/" + job + ".png";
+      img.style.display = "block";
+      setStatus("好了!");
+      btn.disabled = false;
+    } else if(d.status === "error"){
+      setStatus("生成失败,再试一次");
+      btn.disabled = false;
+    } else {
+      setStatus("生成中…已等 " + mins + " 分 " + secs + " 秒(约 14 分钟)");
+      setTimeout(function(){ poll(job, t0); }, 10000);
+    }
+  })
+  .catch(function(){ setTimeout(function(){ poll(job, t0); }, 10000); });
+}
+</script>
+</body>
+</html>
