@@ -17,6 +17,8 @@
   button{margin-top:14px;width:100%;padding:14px;border:0;border-radius:14px;cursor:pointer;
     background:linear-gradient(90deg,#4da3ff,#39d5e8);color:#06233f;font-size:17px;font-weight:700}
   button:disabled{opacity:.5;cursor:wait}
+  .fast{display:block;margin-top:12px;color:#a9b7d6;font-size:15px;cursor:pointer}
+  .fast input{width:18px;height:18px;vertical-align:-3px}
   #status{margin-top:14px;color:#a9b7d6;font-size:14px;min-height:20px}
   #result{margin-top:16px;max-width:100%;border-radius:14px;display:none}
 </style>
@@ -26,6 +28,7 @@
   <h1>Majicmix 生图</h1>
   <p class="sub">写提示词,点生成,下面出图。CPU 生成约 14 分钟一张,别关页面。</p>
   <textarea id="prompt" placeholder="例如:beautiful whale girl, long blue hair, white and blue dress, ocean background, anime style"></textarea>
+  <label class="fast"><input type="checkbox" id="fast"> 快速</label>
   <button id="go">生成</button>
   <p id="status"></p>
   <img id="result" alt="生成的图片">
@@ -47,7 +50,7 @@ btn.onclick = function(){
   btn.disabled = true; img.style.display = "none";
   setStatus("提交中…");
   fetch(BACKEND + "/generate", {method:"POST", headers:Object.assign({"Content-Type":"application/json"}, TUNNEL_HEADERS),
-    body: JSON.stringify({prompt: prompt})})
+    body: JSON.stringify({prompt: prompt, fast: document.getElementById("fast").checked})})
   .then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); })
   .then(function(res){
     if(!res.ok){ throw new Error(res.d.error || "提交失败"); }
